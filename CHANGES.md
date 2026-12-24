@@ -6,7 +6,20 @@ Perbaikan ini menyasar semua temuan dari review sebelumnya. File yang diubah/dit
 `requirements-automl.txt` (baru), `.gitignore`, `README.md`, `SETUP.md`, dan dataset
 bawaan di `data/` (lihat bagian 0).
 
-## 0. Dataset asli menggantikan data dummy acak (perubahan terbaru)
+## Evaluasi yang lebih jujur (perubahan terbaru)
+**Sebelum:** `clean_and_engineer_time()` membuang outlier IQR dari seluruh data sebelum
+`train_test_split`, dengan pengecualian untuk baris fraud. Data uji kehilangan 46%
+transaksi normalnya, yaitu yang paling sulit, sehingga F1 terbaca 0.96. Sample juga berisi
+21 baris kembar (19 fraud) yang bisa jatuh di data latih dan data uji sekaligus.
+
+**Sesudah:** pembuangan outlier dihapus dan baris kembar disisakan satu. F1 di app menjadi
+0.89, dan rata-rata lima pembagian acak 0.90 (0.86 - 0.94). `evaluate.py` mengulang
+pengukuran itu, `tests/` menjaga supaya kedua masalah tidak kembali, dan sampler Optuna
+diberi seed supaya hasil app bisa diulang.
+
+`pyarrow` juga dikunci: versi terbarunya butuh NumPy 2, sehingga instalasi baru gagal jalan.
+
+## 0. Dataset asli menggantikan data dummy acak
 **Sebelum:** tanpa upload, app memanggil `load_dummy_data()` yang meng-*generate*
 data 100% acak (`np.random` untuk `feature1`, `feature2`, dan label `is_fraud`
 tanpa korelasi apa pun) ke `data/processed/transactions_processed.csv`. Akibatnya
@@ -24,7 +37,7 @@ kartu kredit nyata dari bank Eropa (Sept 2013). Ditambahkan dua file di `data/`:
 Fungsi `load_dummy_data()` diganti `load_default_data()`: memuat dataset asli, dan
 hanya membuat data fallback acak (dengan warning jelas) kalau file dataset hilang --
 sekadar jaring pengaman supaya app tidak crash. Dengan data asli, model Random Forest
-kini mencapai F1 0.96 dan ROC AUC 1.00 di test set (terverifikasi end-to-end).
+punya pola nyata untuk dipelajari (angka terkini ada di README).
 
 Sekalian, semua label/teks UI yang memakai kata "Contoh"/"dummy" yang menyesatkan
 dirapikan: judul tabel jadi "Transaksi Terdeteksi Penipuan (N transaksi)" dengan
@@ -56,8 +69,7 @@ AutoML/anomaly detection yang memang scoring seluruh data secara sengaja.
 padahal README mengklaim ada "encoding, normalisasi, ekstraksi fitur waktu".
 
 Sekarang benar-benar diimplementasikan dan dipanggil dari `app.py`:
-- `preprocessing/cleaning.py` -- isi nilai kosong, hapus outlier (IQR) dengan
-  pengecualian: baris fraud tidak dibuang meski secara statistik outlier.
+- `preprocessing/cleaning.py` -- isi nilai kosong dan buang baris kembar.
 - `preprocessing/feature_engineering.py` -- ekstraksi `hour`/`day_of_week`/`is_weekend`,
   label encoding kolom kategorikal, standardisasi kolom numerik.
 - `preprocessing/pipeline.py` -- orkestrasi dua tahap: `clean_and_engineer_time()` untuk

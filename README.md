@@ -6,7 +6,7 @@
 
 ## 🔍 Fitur Utama
 
-- ✅ Pembersihan data: menangani nilai hilang dan outlier dengan metode IQR  
+- ✅ Pembersihan data: mengisi nilai hilang dan membuang baris kembar  
 - ⚙️ Rekayasa fitur: encoding, normalisasi, dan ekstraksi fitur waktu  
 - 🧠 Prediksi ML: pilihan model Random Forest, XGBoost, LightGBM, CatBoost, deteksi anomali (Isolation Forest / One-Class SVM), serta AutoML (PyCaret, opsional)  
 - ⚖️ Penanganan data tidak seimbang: SMOTE hanya pada data train (bebas kebocoran/leakage)  
@@ -28,7 +28,10 @@ financial-fraud-detection-dashboard/
 │ └── feature_engineering.py
 ├── assets/
 │ └── background_UI-ml1.png
+├── tests/
+│ └── test_preprocessing.py
 ├── app.py
+├── evaluate.py
 ├── requirements.txt
 ├── requirements-automl.txt
 └── .gitignore
@@ -105,7 +108,7 @@ bawah menunjukkan proses dari pemuatan data sampai hasil deteksi dan visualisasi
 ### 1. Tampilan Utama & Ringkasan Data
 
 Saat dibuka, app langsung memuat dataset, membersihkannya, lalu menampilkan ringkasan
-label: **6.467 transaksi normal vs 492 penipuan**. Sidebar kiri berisi kontrol untuk
+label: **11.998 transaksi normal vs 473 penipuan**. Sidebar kiri berisi kontrol untuk
 upload CSV, memilih algoritma, mengatur threshold, dan opsi visualisasi.
 
 ![Tampilan utama dan ringkasan data](assets/screenshots/01_overview.png)
@@ -119,20 +122,21 @@ performa sebenarnya, bukan hafalan:
 | Metrik    | Nilai |
 |-----------|-------|
 | Accuracy  | 0.99  |
-| Precision | 0.98  |
-| Recall    | 0.95  |
-| F1 Score  | 0.96  |
+| Precision | 0.94  |
+| Recall    | 0.84  |
+| F1 Score  | 0.89  |
 
-Confusion matrix memperlihatkan model menangkap **93 dari 98** transaksi penipuan di
-test set, dengan hanya **2 false positive** — angka yang sangat baik untuk data yang
-sangat tidak seimbang (fraud hanya ~7% pada sample, ~0,17% pada dataset penuh).
+Confusion matrix memperlihatkan model menangkap **80 dari 95** transaksi penipuan di
+test set, dengan **5 alarm palsu** dari 2.400 transaksi normal. Penipuan hanya ~4% pada
+sample dan ~0,17% pada dataset penuh, jadi accuracy yang tinggi tidak banyak artinya di
+sini; yang perlu dilihat adalah precision, recall, dan F1.
 
 ![Metrik dan confusion matrix](assets/screenshots/02_metrics_confusion.png)
 
 ### 3. ROC Curve & Transaksi Terdeteksi
 
-ROC Curve mencapai **AUC = 1.00** (kurva menempel ke pojok kiri-atas), menunjukkan
-kemampuan pemisahan fraud vs normal yang hampir sempurna. Di bawahnya, tabel
+ROC Curve mencapai **AUC = 0.99**: model hampir selalu memberi skor lebih tinggi pada
+transaksi penipuan daripada transaksi normal. Di bawahnya, tabel
 menampilkan transaksi nyata dari test set yang diprediksi sebagai penipuan.
 
 ![ROC curve dan tabel transaksi terdeteksi](assets/screenshots/03_roc_detected.png)
@@ -150,20 +154,48 @@ Heatmap korelasi antar kolom untuk melihat hubungan antar fitur.
 
 ![Heatmap korelasi](assets/screenshots/05_heatmap.png)
 
-> **Catatan hasil:** Angka di atas diperoleh dari dataset bawaan (versi sample). Karena
-> data ini punya pola fraud yang nyata, model mencapai performa tinggi. Bandingkan
-> dengan versi lama yang memakai data acak — di sana precision/recall = 0 karena tidak
-> ada pola untuk dipelajari. Ini menegaskan pipeline-nya jujur: skor tinggi hanya
-> muncul ketika datanya memang punya sinyal fraud.
+### Kenapa angkanya turun dari F1 0,96
 
-### Ringkasan performa semua model (test set, dataset sample)
+Versi sebelumnya melaporkan F1 0,96. Angka itu terlalu tinggi karena dua hal:
 
-| Model                    | F1 Score | ROC AUC |
-|--------------------------|----------|---------|
-| Random Forest            | 0.96     | 0.998   |
-| XGBoost                  | 0.96     | 0.998   |
-| LightGBM                 | 0.96     | 0.998   |
-| CatBoost                 | 0.96     | 0.998   |
-| Isolation Forest (anomali) | unsupervised | — |
-| One-Class SVM (anomali)    | unsupervised | — |
+1. **Data uji ikut "dibersihkan".** Transaksi normal yang nilainya tidak biasa dibuang
+   (metode IQR) sebelum data dibagi, sementara semua penipuan dipertahankan. Data uji jadi
+   hanya berisi penipuan dan transaksi normal yang paling biasa.
+2. **Baris kembar.** Sample berisi 21 baris yang sama persis, 19 di antaranya penipuan,
+   sehingga transaksi yang sama bisa muncul di data latih dan data uji sekaligus.
+
+Random Forest dengan pengaturan tetap, lima pembagian acak:
+
+| Data uji | F1 | Alarm palsu |
+|---|---|---|
+| Transaksi normal yang tidak biasa dibuang (versi lama) | 0.94 – 0.97 | 1 – 4 |
+| Pelatihan versi lama, data uji dibiarkan utuh | 0.28 – 0.30 | 428 – 455 |
+| Tanpa pembuangan outlier dan tanpa baris kembar (versi sekarang) | 0.86 – 0.94 | 3 – 9 |
+
+### Ringkasan performa semua model (rata-rata lima pembagian acak)
+
+| Model | Precision | Recall | F1 (terendah – tertinggi) | ROC AUC |
+|---|---|---|---|---|
+| Random Forest | 0.94 | 0.86 | **0.90** (0.86 – 0.94) | 0.99 |
+| XGBoost       | 0.89 | 0.88 | 0.88 (0.84 – 0.92) | 0.99 |
+| LightGBM      | 0.89 | 0.87 | 0.88 (0.81 – 0.91) | 0.98 |
+| CatBoost      | 0.89 | 0.86 | 0.88 (0.83 – 0.93) | 0.98 |
+
+Isolation Forest dan One-Class SVM tidak memakai label, jadi tidak ikut dibandingkan.
+Rentang antar-model saling tumpang tindih, sehingga data ini belum cukup untuk menyebut
+salah satunya pemenang.
+
+Ulangi pengukurannya:
+
+```bash
+python evaluate.py
+```
+
+### Batasan
+
+- Sample memuat hampir semua penipuan bersama hanya 12.000 transaksi normal. Pada dataset
+  penuh, penipuan jauh lebih jarang, sehingga alarm palsu akan jauh lebih banyak dan
+  precision lebih rendah.
+- Hyperparameter Random Forest di app dipilih dari skor data latih, bukan cross-validation,
+  supaya tuning tetap cepat.
 
