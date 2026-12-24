@@ -9,3 +9,4 @@ imbalanced-learn==0.12.3
 optuna==3.6.1
 plotly==5.23.0
 joblib==1.4.2
+pyarrow==17.0.0
