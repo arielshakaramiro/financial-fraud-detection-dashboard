@@ -8,7 +8,7 @@ bawaan di `data/` (lihat bagian 0).
 
 ## Evaluasi yang lebih jujur (perubahan terbaru)
 **Sebelum:** `clean_and_engineer_time()` membuang outlier IQR dari seluruh data sebelum
-`train_test_split`, dengan pengecualian untuk baris fraud. Data uji kehilangan 46%
+`train_test_split`, dengan pengecualian untuk baris fraud. Data kehilangan 46%
 transaksi normalnya, yaitu yang paling sulit, sehingga F1 terbaca 0.96. Sample juga berisi
 21 baris kembar (19 fraud) yang bisa jatuh di data latih dan data uji sekaligus.
 
