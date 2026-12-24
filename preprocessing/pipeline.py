@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from preprocessing.cleaning import handle_missing_values, remove_outliers_iqr
+from preprocessing.cleaning import drop_duplicate_rows, handle_missing_values
 from preprocessing.feature_engineering import (
     encode_categorical,
     extract_time_features,
@@ -39,12 +39,11 @@ from preprocessing.feature_engineering import (
 def clean_and_engineer_time(
     df: pd.DataFrame,
     time_col: str = "transaction_time",
-    target_col: str = "is_fraud",
 ) -> pd.DataFrame:
     """Langkah 1: cleaning + fitur waktu. Dipakai untuk seluruh dataframe tampilan."""
+    df = drop_duplicate_rows(df)
     df = extract_time_features(df, time_col=time_col)
     df = handle_missing_values(df)
-    df = remove_outliers_iqr(df, target_col=target_col)
     return df
 
 
