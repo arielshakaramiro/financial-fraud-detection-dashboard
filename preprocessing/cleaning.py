@@ -4,15 +4,15 @@
 preprocessing/cleaning.py
 
 Fungsi-fungsi pembersihan data:
+- Penghapusan baris kembar
 - Penanganan nilai kosong (missing values)
-- Penghapusan outlier dengan metode IQR
 
 Catatan penting:
-Saat menghapus outlier, baris dengan is_fraud == 1 (jika kolom itu ada)
-SENGAJA tidak dibuang meskipun terdeteksi sebagai outlier secara statistik.
-Transaksi fraud secara alami sering muncul sebagai outlier (nominal tidak wajar,
-jam tidak wajar, dsb) -- justru itu yang ingin dideteksi model. Membuangnya
-akan menghilangkan sinyal fraud yang paling berguna.
+Di sini sengaja TIDAK ada pembuangan outlier. Versi sebelumnya membuang transaksi
+normal yang nilainya tidak biasa (IQR) dan mempertahankan semua fraud, dan itu
+berjalan sebelum data dibagi. Akibatnya data uji hanya berisi fraud dan transaksi
+normal yang paling biasa, sehingga skornya jauh lebih tinggi dari kenyataan.
+Transaksi normal yang tidak biasa justru kasus yang harus bisa dibedakan model.
 """
 
 from __future__ import annotations
@@ -50,45 +50,11 @@ def handle_missing_values(df: pd.DataFrame, strategy: str = "median") -> pd.Data
     return df
 
 
-def remove_outliers_iqr(
-    df: pd.DataFrame,
-    columns: list[str] | None = None,
-    factor: float = 1.5,
-    target_col: str = "is_fraud",
-) -> pd.DataFrame:
+def drop_duplicate_rows(df: pd.DataFrame) -> pd.DataFrame:
     """
-    Hapus baris outlier pada kolom numerik menggunakan metode IQR.
+    Buang baris yang seluruh kolomnya sama persis, sisakan satu.
 
-    Baris dengan `target_col == 1` (transaksi fraud) selalu dipertahankan,
-    meski secara statistik outlier -- lihat catatan di docstring modul.
-
-    Args:
-        df: DataFrame input.
-        columns: kolom numerik yang dicek. Default: semua kolom numerik
-                 kecuali `target_col`.
-        factor: pengali IQR (default 1.5, standar Tukey's fences).
-        target_col: nama kolom label fraud, jika ada di df.
+    Kalau dibiarkan, transaksi yang sama bisa masuk ke data latih dan data uji
+    sekaligus, sehingga model diuji dengan jawaban yang sudah pernah dilihatnya.
     """
-    df = df.copy()
-
-    if columns is None:
-        columns = df.select_dtypes(include=np.number).columns.tolist()
-        columns = [c for c in columns if c != target_col]
-
-    keep_mask = pd.Series(True, index=df.index)
-    for col in columns:
-        if col not in df.columns:
-            continue
-        q1 = df[col].quantile(0.25)
-        q3 = df[col].quantile(0.75)
-        iqr = q3 - q1
-        if iqr == 0 or pd.isna(iqr):
-            continue
-        lower = q1 - factor * iqr
-        upper = q3 + factor * iqr
-        keep_mask &= df[col].between(lower, upper)
-
-    if target_col in df.columns:
-        keep_mask = keep_mask | (df[target_col] == 1)
-
-    return df[keep_mask].reset_index(drop=True)
+    return df.drop_duplicates().reset_index(drop=True)

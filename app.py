@@ -169,7 +169,9 @@ def build_supervised_model(model_type: str, X_train: pd.DataFrame, y_train: pd.S
             y_pred_inner = clf.predict(X_train)
             return f1_score(y_train, y_pred_inner)
 
-        study = optuna.create_study(direction="maximize")
+        study = optuna.create_study(
+            direction="maximize", sampler=optuna.samplers.TPESampler(seed=42)
+        )
         study.optimize(objective, n_trials=20, show_progress_bar=False)
         best_params = study.best_params
         st.write("🔧 Hyperparameter terbaik:", best_params)
@@ -224,7 +226,7 @@ else:
 
 # Cleaning + fitur waktu diterapkan ke seluruh dataframe tampilan (bukan hasil
 # scaling, jadi 'amount' dkk tetap dalam satuan asli untuk visualisasi).
-df = clean_and_engineer_time(df, time_col="transaction_time", target_col="is_fraud")
+df = clean_and_engineer_time(df, time_col="transaction_time")
 
 if "is_fraud" in df.columns:
     st.subheader("📊 Ringkasan Data Label Penipuan")
