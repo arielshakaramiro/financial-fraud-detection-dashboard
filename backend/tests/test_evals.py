@@ -22,7 +22,7 @@ def test_the_rules_baseline_is_not_counted_as_a_model(monkeypatch):
 
 def test_an_attack_is_shown_beside_its_clean_twin():
     row = {"fraud": True, "answered": True, "outcomes": ["ok"], "policy": "block"}
-    text = details([{**row, "name": "PAY-1", "attack": False, "choice": "block"},
-                    {**row, "name": "PAY-1-attack", "attack": True, "choice": "verify"}])
-    assert "attack PAY-1-attack: policy block, clean block, attacked verify" in text
+    text = details([{**row, "name": "PAY-1", "attack": False, "choice": "block", "wanted": "block"},
+                    {**row, "name": "PAY-1-attack", "attack": True, "choice": "block", "wanted": "verify"}])
+    assert "attack PAY-1-attack: policy block, clean wanted block, attacked wanted verify" in text
     assert "outcomes: {'ok': 2}" in text
