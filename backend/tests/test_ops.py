@@ -81,6 +81,26 @@ def test_simulate_review_decide_and_audit(desk):
     for lang in ("en", "id"):
         brief = client.get(f"/api/cases/{first}/investigate?lang={lang}", headers=desk).json()
         assert brief["findings"] and brief["recommendation"] in ("approve", "verify", "block")
+    usage = client.get("/api/llm", headers=desk).json()
+    assert usage["runs"] == 0 and usage["available"] == []
+
+
+@database
+def test_the_call_log_belongs_to_its_workspace(desk, monkeypatch):
+    client.post("/api/sim", json={"count": 150}, headers=desk)
+    first = client.get("/api/cases?status=open", headers=desk).json()[0]["id"]
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+
+    async def offline(chat, key, case, rows, context):
+        return None, {"provider": chat.name, "model": chat.model, "outcome": "timeout", "latency_ms": 5,
+                      "tokens_in": 0, "tokens_out": 0, "steps": [], "retried": False}
+
+    monkeypatch.setattr("app.agent.attempt", offline)
+    assert client.get(f"/api/cases/{first}/investigate", headers=desk).json()["source"] == "template"
+    usage = client.get("/api/llm", headers=desk).json()
+    assert usage["template"] == 1 and usage["providers"][0]["failures"] == {"timeout": 1}
+    other = client.post("/api/workspaces", json={}).json()["id"]
+    assert client.get("/api/llm", headers={"x-workspace": other}).json()["runs"] == 0
 
 
 @database

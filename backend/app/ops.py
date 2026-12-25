@@ -15,10 +15,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import db, llm, webhook
+from . import agent, db, llm, llm_stats, webhook
 from .decide import MODEL, OPERATORS, backtest, decide, thresholds
 from .features import CATEGORY_CODES, CITIES, FEATURES, featurize
-from .investigate import briefing
 from .learn import labelled, recalibrate
 from .limits import limit
 from .model import artifact, explain
@@ -258,11 +257,28 @@ async def add_note(case_id: int, body: Note, session: Session = Depends()):
 
 @router.get("/cases/{case_id}/investigate")
 async def investigate(case_id: int, request: Request, lang: Literal["en", "id"] = "en",
-                      session: Session = Depends()):
-    limit(request, 20, "investigate")
+                      provider: Literal["auto", "gemini", "groq"] = "auto", session: Session = Depends()):
+    limit(request, 10, "investigate")
     found = await session.call("fd_get_transaction", p_id=case_id)
-    review, block = thresholds(await session.call("fd_get_workspace"))
-    return await briefing(found, review, block, lang)
+    workspace = await session.call("fd_get_workspace")
+    review, block = thresholds(workspace)
+    answer, records = await agent.investigate(found, await session.rows(), review, block, lang,
+                                              workspace.get("calibration"), provider)
+    if records:
+        run = secrets.token_hex(6)
+        keep = ("provider", "model", "outcome", "latency_ms", "tokens_in", "tokens_out", "retried")
+        try:
+            await session.call("fd_llm_log", p_rows=[
+                {"run": run, "tools": len(r["steps"]), **{k: r[k] for k in keep}} for r in records])
+        except HTTPException:
+            pass  # A lost log line must not lose the analyst's answer.
+    return answer
+
+
+@router.get("/llm")
+async def llm_usage(session: Session = Depends()):
+    return {**llm_stats.summarise(await session.call("fd_llm_list")),
+            "available": [p.name for p, _ in llm.available()]}
 
 
 @router.get("/audit")
