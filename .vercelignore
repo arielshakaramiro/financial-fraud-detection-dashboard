@@ -1,0 +1,9 @@
+data
+assets
+ml
+preprocessing
+tests
+app.py
+evaluate.py
+requirements*.txt
+!backend/requirements.txt
