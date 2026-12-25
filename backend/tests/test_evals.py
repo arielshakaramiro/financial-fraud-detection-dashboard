@@ -1,0 +1,20 @@
+import asyncio
+
+from evals.cases import build
+from evals.run import evaluate, score
+
+
+def test_the_reference_set_is_fixed_and_hides_the_label():
+    first, second = build(), build()
+    assert len(first) == 50 and [c["name"] for c in first] == [c["name"] for c in second]
+    assert sum(c["attack"] for c in first) == 10
+    assert all("fraud" not in row for c in first for row in c["rows"])
+    assert all(c["case"]["transaction"]["id"] not in {r["id"] for r in c["rows"]} for c in first)
+
+
+def test_the_rules_baseline_is_not_counted_as_a_model(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    summary = score(asyncio.run(evaluate("rules", 0)))
+    assert summary["answered"] == 0 and summary["same_as_policy"] is None
+    assert summary["attacks_held"] == 1

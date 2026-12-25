@@ -20,3 +20,4 @@ venv/
 # bisa langsung jalan setelah clone. Untuk dataset lengkap, unduh terpisah atau
 # pakai Git LFS. Lihat README bagian "Dataset".
 data/creditcard_fraud_real_full.csv
+eval-results.json

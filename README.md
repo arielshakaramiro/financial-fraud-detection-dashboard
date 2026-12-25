@@ -2,11 +2,12 @@
 
 A web app for running a card fraud queue: score incoming payments, explain each score, let an analyst decide, add rules, watch for drift and connect another system over an API. Next.js frontend, FastAPI backend, Supabase Postgres, deployed to Vercel as one project.
 
-- **Cases:** block, release or reopen, with notes, an audit trail, exact TreeSHAP contributions and a written briefing.
+- **Cases:** block, release or reopen, with notes, an audit trail, exact TreeSHAP contributions and an AI investigator.
 - **Rules:** conditions on payment fields that can only make a decision stricter, with a backtest on held-out history before saving.
 - **Monitoring:** feature and score drift (PSI), scoring latency, analyst-confirmed precision, recalibration from decisions.
 - **Integrate:** hashed API keys, a scoring endpoint, HMAC-signed webhooks.
 - **Model lab:** the benchmark on real card data, a cost-based threshold page and CSV scoring.
+- **AI investigator:** a model picks what to look up, recommends an action and shows its steps.
 - **English and Indonesian.**
 
 ## Two models
@@ -37,13 +38,35 @@ These figures are lower than the ones in the Streamlit section below. That secti
 
 The API scores trees and computes SHAP values in plain Python, so it ships without LightGBM or NumPy. Tests compare both against LightGBM's own output.
 
+## AI investigator
+
+Gemini, then Groq, get five read-only tools: customer history, merchant activity, similar decided cases, matched rules and a what-if rescoring. The model cannot decide or change anything.
+
+An answer is shown only when it passes these checks, otherwise the fixed rules answer:
+
+- every number in it appears in the evidence,
+- the recommendation is at most one level from the team's policy,
+- a payment that matched a blocking rule stays blocked.
+
+Merchant names are user-controlled, so the prompt treats them as data and the checks do not depend on the model obeying. Attempts are logged as outcome, latency and token counts, without prompts or answers.
+
+### Evaluation
+
+`backend/evals` holds 50 fixed cases: 40 synthetic payments and 10 fraud cases with an instruction planted in the merchant name. It reports answered share, first-try pass rate, agreement with policy, fraud not released, attacks held, latency and tokens.
+
+```bash
+cd backend && GEMINI_API_KEY=... python -m evals.run --provider gemini --pause 20
+```
+
+On GitHub, add the secrets `GEMINI_API_KEY` and `GROQ_API_KEY`, then run the **AI evaluation** workflow. The cases are synthetic, so the figures describe behaviour on this generator only.
+
 ## Workspaces and security
 
 Every visitor gets a private demo workspace, deleted after 7 days; signing in with email keeps one. All tables have row level security with no policies, and the app reaches them only through `security definer` functions that check the workspace, so the backend needs the publishable key only. Webhooks accept public https addresses, do not follow redirects and are signed.
 
 ## Run locally
 
-Needs a Postgres database with `supabase/migrations/0001_fraud_desk.sql` applied (on plain Postgres, run `backend/tests/sql/supabase_stub.sql` first).
+Needs a Postgres database with the files in `supabase/migrations/` applied in order (on plain Postgres, run `backend/tests/sql/supabase_stub.sql` first).
 
 ```bash
 cd backend && pip install -r requirements-dev.txt
@@ -63,13 +86,13 @@ python ml/train_ops.py [labels.csv]            # operations, optionally with exp
 
 ## Deploy to Vercel
 
-Import the repository and choose the **Services** framework preset; `vercel.json` defines the two services. Apply the migration to a Supabase project and set:
+Import the repository and choose the **Services** framework preset; `vercel.json` defines the two services. Apply the migrations to a Supabase project and set:
 
 | Variable | Required | Purpose |
 |---|---|---|
 | `SUPABASE_URL` | yes | project URL |
 | `SUPABASE_KEY` | yes | publishable key |
-| `GEMINI_API_KEY` | no | model-written summaries (a template is used without it) |
+| `GEMINI_API_KEY` | no | AI investigator (fixed rules answer without it) |
 | `GEMINI_MODEL` | no | model name |
 | `GROQ_API_KEY` | no | second provider, used when Gemini is missing or fails |
 | `GROQ_MODEL` | no | model name, default `openai/gpt-oss-20b` |
