@@ -1,13 +1,24 @@
-# Fraud Desk: card fraud scoring with explanations
+# Fraud Desk: fraud operations with explainable scoring
 
-A web app for setting an alert threshold by its cost, reviewing flagged card payments and seeing why each one scored high. Next.js frontend, FastAPI backend, deployable to Vercel as one project.
+A web app for running a card fraud queue: score incoming payments, explain each score, let an analyst decide, add rules, watch for drift and connect another system over an API. Next.js frontend, FastAPI backend, Supabase Postgres, deployed to Vercel as one project.
 
-- **Threshold:** drag the line and see frauds caught, honest payments held and money lost.
-- **Review queue:** exact TreeSHAP contributions per transaction, a short case note, block or release.
-- **Score a file:** upload a CSV of up to 5,000 transactions.
+- **Cases:** block, release or reopen, with notes, an audit trail, exact TreeSHAP contributions and a written briefing.
+- **Rules:** conditions on payment fields that can only make a decision stricter, with a backtest on held-out history before saving.
+- **Monitoring:** feature and score drift (PSI), scoring latency, analyst-confirmed precision, recalibration from decisions.
+- **Integrate:** hashed API keys, a scoring endpoint, HMAC-signed webhooks.
+- **Model lab:** the benchmark on real card data, a cost-based threshold page and CSV scoring.
 - **English and Indonesian.**
 
-## Results
+## Two models
+
+| Model | Data | Used for | Test AP |
+|---|---|---|---|
+| Operations | 158,550 synthetic payments with readable fields | cases, rules, API | 0.845 |
+| Benchmark | 283,726 real ULB card transactions, anonymised | model lab | 0.785 |
+
+The operational payments, merchants, customers and outcomes are **generated** by `ml/synth.py`. The operations model's figures show that it learned the generator's patterns, not how it would perform at a bank. The two models are not comparable with each other.
+
+## Benchmark results
 
 Data is split by time (60% train, 20% validation, 20% test). The threshold is picked on validation.
 
@@ -26,28 +37,46 @@ These figures are lower than the ones in the Streamlit section below. That secti
 
 The API scores trees and computes SHAP values in plain Python, so it ships without LightGBM or NumPy. Tests compare both against LightGBM's own output.
 
+## Workspaces and security
+
+Every visitor gets a private demo workspace, deleted after 7 days; signing in with email keeps one. All tables have row level security with no policies, and the app reaches them only through `security definer` functions that check the workspace, so the backend needs the publishable key only. Webhooks accept public https addresses, do not follow redirects and are signed.
+
 ## Run locally
 
+Needs a Postgres database with `supabase/migrations/0001_fraud_desk.sql` applied (on plain Postgres, run `backend/tests/sql/supabase_stub.sql` first).
+
 ```bash
-cd backend && pip install -r requirements.txt && uvicorn app.main:app --port 8000
+cd backend && pip install -r requirements-dev.txt
+DATABASE_URL=postgresql://... uvicorn app.main:app --port 8000
 cd frontend && npm ci && npm run dev   # http://localhost:3000
 ```
 
-Retrain (needs the full ULB CSV, link under Dataset below):
+Tests use the same `DATABASE_URL`: `cd backend && pytest`.
+
+Retrain the models:
 
 ```bash
-pip install -r ml/requirements.txt && python ml/train.py path/to/creditcard.csv
+pip install -r ml/requirements.txt
+python ml/train.py path/to/creditcard.csv      # benchmark, full ULB CSV
+python ml/train_ops.py [labels.csv]            # operations, optionally with exported decisions
 ```
 
 ## Deploy to Vercel
 
-Import the repository and choose the **Services** framework preset. `vercel.json` defines the two services.
+Import the repository and choose the **Services** framework preset; `vercel.json` defines the two services. Apply the migration to a Supabase project and set:
 
-Optional environment variables: `GEMINI_API_KEY` for model-written case notes (a template is used without it) and `GEMINI_MODEL`.
+| Variable | Required | Purpose |
+|---|---|---|
+| `SUPABASE_URL` | yes | project URL |
+| `SUPABASE_KEY` | yes | publishable key |
+| `GEMINI_API_KEY` | no | model-written summaries (a template is used without it) |
+| `GEMINI_MODEL` | no | model name |
+
+For email sign-up, set the Supabase Auth Site URL to the deployed address.
 
 ## Limits
 
-Two days of data from 2013, 74 frauds in the test period, anonymised features. A demo, not a payment control.
+A portfolio demo, not a payment control. Operational data is synthetic. Recalibration rescales scores but cannot learn a new fraud pattern; that needs a rule or a retrain. Rate limits are per server instance.
 
 ---
 
