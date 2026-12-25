@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Investigator from "@/components/Investigator";
 import { percent, rupiah, type Features } from "@/lib/api";
 import { CATEGORY, FIELD, STATUS, YES_NO } from "@/lib/labels";
 import { useSession } from "@/lib/session";
@@ -13,13 +14,11 @@ export type Case = {
 };
 type Event = { id: number; actor: string; kind: string; created_at: string; detail: { note?: string; decision?: string } };
 type Detail = { transaction: Case; history: Case[]; events: Event[]; contributions: Features };
-type Briefing = { summary: string; advice: string; recommendation: string; source: string; findings: { level: string; text: string }[] };
 
 export default function CaseDetail({ id }: { id: number }) {
   const { call, changed } = useSession();
   const { t, lang } = useDesk();
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [brief, setBrief] = useState<Briefing | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState("");
   const [failed, setFailed] = useState("");
@@ -30,7 +29,6 @@ export default function CaseDetail({ id }: { id: number }) {
     ref.current?.scrollIntoView({ block: "nearest" });
     call<Detail>(`cases/${id}`).then(setDetail).catch((e: Error) => setFailed(e.message));
   }, [id]);
-  useEffect(() => setBrief(null), [lang]);
 
   const run = async (name: string, work: () => Promise<void>) => {
     setBusy(name);
@@ -85,17 +83,7 @@ export default function CaseDetail({ id }: { id: number }) {
         )}
       </div>
 
-      <button className="primary" disabled={!!busy} onClick={() => run("brief", async () => setBrief(await call<Briefing>(`cases/${id}/investigate?lang=${lang}`)))}>
-        {busy === "brief" ? t("Investigating…", "Menyelidiki…") : t("Investigate", "Selidiki")}
-      </button>
-      {brief && (
-        <blockquote>
-          <strong>{brief.summary}</strong>
-          <ul className="findings">{brief.findings.map((f, i) => <li key={i} className={f.level}>{f.text}</li>)}</ul>
-          <p>{brief.advice}</p>
-          <small>{brief.source === "template" ? t("Built from the data by fixed rules", "Disusun dari data dengan aturan tetap") : brief.source}</small>
-        </blockquote>
-      )}
+      <Investigator id={id} />
       {failed && <p role="alert" className="alert">{failed}</p>}
 
       <h3>{t("Why it scored this way", "Kenapa skornya begini")}</h3>

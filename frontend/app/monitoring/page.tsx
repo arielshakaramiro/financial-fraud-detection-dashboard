@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import AiPanel from "@/components/AiPanel";
 import Simulate from "@/components/Simulate";
 import Stat from "@/components/Stat";
 import Title from "@/components/Title";
@@ -115,6 +116,7 @@ export default function MonitoringPage() {
           </section>
         </>
       )}
+      <AiPanel />
     </>
   );
 }
