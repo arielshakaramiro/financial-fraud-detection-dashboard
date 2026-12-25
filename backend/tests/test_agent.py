@@ -129,3 +129,16 @@ def test_stats_count_fallbacks_and_template_answers():
     stats = llm_stats.summarise(rows)
     assert (stats["runs"], stats["fallback"], stats["template"]) == (2, 1, 1)
     assert stats["providers"][0]["failures"] == {"http_429": 1, "timeout": 1}
+
+
+def test_a_malformed_groq_tool_call_is_asked_again(script):
+    turns, sent = script
+    turns["groq"] = [400, ("submit", answer())]
+    result, _ = run(prefer="groq")
+    assert result["source"] == llm.GROQ_MODEL and len(sent) == 2
+
+
+def test_the_error_code_is_kept_but_never_the_message():
+    request = httpx.Request("POST", "https://api.groq.com")
+    response = httpx.Response(400, request=request, json={"error": {"code": "tool_use_failed", "message": "secret"}})
+    assert llm.reason(httpx.HTTPStatusError("x", request=request, response=response)) == "http_400:tool_use_failed"

@@ -5,6 +5,7 @@ moved between providers: when one fails, the caller starts again on the next.
 """
 import json
 import os
+import re
 from dataclasses import dataclass, field
 
 import httpx
@@ -80,8 +81,13 @@ class Groq:
     async def step(self, client: httpx.AsyncClient, key: str) -> Reply:
         body = {"model": self.model, "messages": self.messages,
                 **({"tools": self.tools} if self.tools else {})}
-        response = await client.post("https://api.groq.com/openai/v1/chat/completions",
-                                     headers={"Authorization": f"Bearer {key}"}, json=body)
+        # Groq answers 400 when the model writes a malformed tool call. Nothing was
+        # added to the conversation, so asking again is safe.
+        for _ in range(3):
+            response = await client.post("https://api.groq.com/openai/v1/chat/completions",
+                                         headers={"Authorization": f"Bearer {key}"}, json=body)
+            if response.status_code != 400:
+                break
         response.raise_for_status()
         data = response.json()
         message = data["choices"][0]["message"]
@@ -117,7 +123,12 @@ def enabled() -> bool:
 def reason(error: Exception) -> str:
     """A short label for the log. Never the message, which can echo the request."""
     if isinstance(error, httpx.HTTPStatusError):
-        return f"http_{error.response.status_code}"
+        try:
+            code = str(error.response.json()["error"]["code"])
+        except ERRORS:
+            code = ""
+        status = f"http_{error.response.status_code}"
+        return f"{status}:{code}" if re.fullmatch("[a-z_]{3,40}", code) else status
     return "timeout" if isinstance(error, httpx.TimeoutException) else "bad_response"
 
 
