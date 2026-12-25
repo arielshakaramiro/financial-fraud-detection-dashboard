@@ -1,4 +1,57 @@
-# 🛡️ Financial Fraud Detection Dashboard
+# Fraud Desk: card fraud scoring with explanations
+
+A web app for setting an alert threshold by its cost, reviewing flagged card payments and seeing why each one scored high. Next.js frontend, FastAPI backend, deployable to Vercel as one project.
+
+- **Threshold:** drag the line and see frauds caught, honest payments held and money lost.
+- **Review queue:** exact TreeSHAP contributions per transaction, a short case note, block or release.
+- **Score a file:** upload a CSV of up to 5,000 transactions.
+- **English and Indonesian.**
+
+## Results
+
+Data is split by time (60% train, 20% validation, 20% test). The threshold is picked on validation.
+
+| Model | Validation AP | Test AP | Test ROC AUC |
+|---|---|---|---|
+| LightGBM (served) | 0.776 | 0.785 | 0.985 |
+| Random Forest | 0.769 | 0.800 | 0.946 |
+| Logistic Regression | 0.637 | 0.694 | 0.973 |
+| Isolation Forest (no labels) | 0.020 | 0.037 | 0.954 |
+
+At the validated threshold the test period has 50 of 74 frauds caught and 2 false alarms.
+
+These figures are lower than the ones in the Streamlit section below. That section uses a smaller sample with far more fraud in it and random splits.
+
+## Design notes
+
+The API scores trees and computes SHAP values in plain Python, so it ships without LightGBM or NumPy. Tests compare both against LightGBM's own output.
+
+## Run locally
+
+```bash
+cd backend && pip install -r requirements.txt && uvicorn app.main:app --port 8000
+cd frontend && npm ci && npm run dev   # http://localhost:3000
+```
+
+Retrain (needs the full ULB CSV, link under Dataset below):
+
+```bash
+pip install -r ml/requirements.txt && python ml/train.py path/to/creditcard.csv
+```
+
+## Deploy to Vercel
+
+Import the repository and choose the **Services** framework preset. `vercel.json` defines the two services.
+
+Optional environment variables: `GEMINI_API_KEY` for model-written case notes (a template is used without it) and `GEMINI_MODEL`.
+
+## Limits
+
+Two days of data from 2013, 74 frauds in the test period, anonymised features. A demo, not a payment control.
+
+---
+
+# Streamlit dashboard (earlier version)
 
 🚀 Proyek ini adalah pipeline machine learning lengkap untuk mendeteksi transaksi keuangan yang berpotensi sebagai penipuan, dengan tampilan dashboard Streamlit yang futuristik dan interaktif.
 
