@@ -5,11 +5,13 @@ only if they predict held-back, later decisions better than the current ones.
 It cannot teach the model a new pattern; that needs a full retrain.
 """
 import math
+import random
 
 from .decide import calibrated, logit
 from .model import score, sigmoid
 
 MINIMUM, PER_CLASS = 30, 8
+ANCHORS = 400
 
 
 def log_loss(pairs, calibration) -> float:
@@ -49,6 +51,14 @@ def stable(raw: list[float], current, candidate, review: float) -> bool:
     return candidate["a"] >= 0.3 and before * 0.5 - 0.02 <= after <= before * 1.5 + 0.02
 
 
+def unreviewed(rows: list[dict]) -> list[tuple[float, int]]:
+    """Payments nobody was asked to look at count as honest when fitting. Without
+    them the fit only sees flagged payments and pushes every other score up."""
+    passed = [r for r in rows if r["status"] == "auto"]
+    sample = random.Random(1).sample(passed, min(ANCHORS, len(passed)))
+    return [(score(r["features"], "ops_model.json"), 0) for r in sample]
+
+
 def recalibrate(rows: list[dict], current: dict | None, review: float) -> dict:
     done = labelled(rows)
     pairs = [(score(r["features"], "ops_model.json"), int(r["status"] == "blocked")) for r in done]
@@ -59,7 +69,7 @@ def recalibrate(rows: list[dict], current: dict | None, review: float) -> dict:
         return result
     held = pairs[2::3]
     train = [pair for i, pair in enumerate(pairs) if i % 3 != 2]
-    candidate = fit(train)
+    candidate = fit(train + unreviewed(rows))
     before, after = log_loss(held, current), log_loss(held, candidate)
     result.update(before=round(before, 4), after=round(after, 4), candidate=candidate)
     if after >= before - 1e-4:

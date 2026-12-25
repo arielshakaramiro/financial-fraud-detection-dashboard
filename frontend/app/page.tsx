@@ -1,51 +1,43 @@
 "use client";
-import { useEffect, useState } from "react";
-import CostChart from "@/components/CostChart";
+import Link from "next/link";
+import Account from "@/components/Account";
+import Simulate from "@/components/Simulate";
 import Stat from "@/components/Stat";
-import Tape from "@/components/Tape";
 import Title from "@/components/Title";
-import { api, nearest, percent, type Txn } from "@/lib/api";
+import { useLoad, useSession } from "@/lib/session";
 import { useDesk } from "@/lib/store";
 
-export default function ThresholdPage() {
-  const { report, threshold, setThreshold, t } = useDesk();
-  const [rows, setRows] = useState<Txn[]>([]);
-  const [failed, setFailed] = useState("");
-  const [reviewCost, setReviewCost] = useState(5);
+type Monitor = { total: number; flagged: number; waiting: number; decided: number; confirmed: number; latency_p95: number };
 
-  useEffect(() => { api<Txn[]>("stream").then(setRows).catch((e: Error) => setFailed(e.message)); }, []);
-
-  if (failed) return <p role="alert" className="alert">{failed}</p>;
-  if (!report) return <p className="note">{t("Loading the test period…", "Memuat periode uji…")}</p>;
-  const point = nearest(report.curve, threshold);
-  const total = report.dataset.test_fraud;
-
+export default function Overview() {
+  const { t } = useDesk();
+  const { error } = useSession();
+  const { data, failed } = useLoad<Monitor>("monitoring");
+  const steps: [string, string, string, string, string][] = [
+    ["/cases", "Review the queue", "Tinjau antrean", "See why a payment was flagged, investigate it and decide.", "Lihat alasan transaksi ditandai, selidiki, lalu putuskan."],
+    ["/rules", "Add your own rule", "Tambah aturan sendiri", "Test it on past data before it goes live.", "Uji pada data lama sebelum diaktifkan."],
+    ["/monitoring", "Watch for drift", "Pantau pergeseran", "Send a new fraud pattern and see the charts move.", "Kirim pola penipuan baru dan lihat grafiknya bergerak."],
+    ["/integrate", "Connect a system", "Sambungkan sistem", "Create an API key and receive signed webhooks.", "Buat API key dan terima webhook bertanda tangan."],
+  ];
   return (
     <>
       <Title text={t("Catch fraud before it clears.", "Tangkap penipuan sebelum lolos.")} />
-      <p className="lede">
-        {t(`At ${percent(threshold)}, you catch ${point.tp} of ${total} frauds and hold ${point.fp} honest payments. Drag the red line to change that.`,
-          `Pada ${percent(threshold)}, ${point.tp} dari ${total} penipuan tertangkap dan ${point.fp} pembayaran jujur ikut tertahan. Geser garis merah untuk mengubahnya.`)}
-      </p>
+      <p className="lede">{t("A working fraud desk: every payment is scored, explained and decided by a person when it matters.",
+        "Meja fraud yang bisa dipakai: tiap transaksi diberi skor, dijelaskan, dan diputuskan manusia saat penting.")}</p>
+      <Simulate />
+      {(error || failed) && <p role="alert" className="alert">{error || failed}</p>}
       <div className="stats">
-        <Stat tone="clear" label={t("Frauds caught", "Penipuan tertangkap")} value={point.tp} suffix={` / ${total}`} />
-        <Stat label={t("Honest payments held", "Pembayaran jujur tertahan")} value={point.fp} />
-        <Stat tone="flag" label={t("Fraud that gets through", "Penipuan yang lolos")} value={Math.round(point.missed_amount)} prefix="€" />
-        <Stat label={t("Total cost", "Total biaya")} value={Math.round(point.missed_amount + (point.tp + point.fp) * reviewCost)} prefix="€"
-          hint={t("missed fraud plus reviews", "penipuan lolos plus tinjauan")} />
+        <Stat label={t("Payments received", "Transaksi masuk")} value={data?.total ?? 0} />
+        <Stat tone="flag" label={t("Waiting for review", "Menunggu tinjauan")} value={data?.waiting ?? 0} />
+        <Stat tone="clear" label={t("Confirmed as fraud", "Dikonfirmasi penipuan")} value={data?.confirmed ?? 0} suffix={data ? ` / ${data.decided}` : ""} />
+        <Stat label={t("Scoring time, p95 (µs)", "Waktu skor, p95 (µs)")} value={Math.round((data?.latency_p95 ?? 0) * 1000)} />
       </div>
-      <Tape rows={rows} />
-      <div className="controls">
-        <button className="primary" onClick={() => setThreshold(report.threshold)}>
-          {t("Use the validated threshold", "Pakai ambang tervalidasi")} ({percent(report.threshold)})
-        </button>
-        <label>
-          {t("Cost of one review (€)", "Biaya satu tinjauan (€)")}
-          <input type="number" min={0} max={500} value={reviewCost}
-            onChange={(e) => setReviewCost(Math.max(0, Number(e.target.value)))} />
-        </label>
+      <div className="tiles">
+        {steps.map(([href, en, id, len, lid]) => (
+          <Link key={href} href={href} className="card tile"><h3>{t(en, id)}</h3><p>{t(len, lid)}</p></Link>
+        ))}
       </div>
-      <CostChart report={report} reviewCost={reviewCost} />
+      <Account />
     </>
   );
 }

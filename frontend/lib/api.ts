@@ -11,18 +11,21 @@ export type Report = {
 };
 export type Explanation = { score: number; baseline: number; contributions: Record<string, number> };
 
-export async function api<T>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`/api/${path}`, body === undefined ? undefined : {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
+export async function api<T>(path: string, body?: unknown, method?: string, headers: Record<string, string> = {}): Promise<T> {
+  const response = await fetch(`/api/${path}`, {
+    method: method ?? (body === undefined ? "GET" : "POST"),
+    headers: { ...headers, ...(body !== undefined && { "content-type": "application/json" }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) {
     const detail = await response.json().then((d) => d.detail).catch(() => null);
-    throw new Error(typeof detail === "string" ? detail : `Request failed (${response.status})`);
+    const text = Array.isArray(detail) ? detail.map((d) => d.msg).join(", ") : detail;
+    throw new Error(typeof text === "string" ? text : `Request failed (${response.status})`);
   }
   return response.json();
 }
+
+export const rupiah = (v: number) => `Rp ${Math.round(v).toLocaleString("id-ID")}`;
 
 export const nearest = (curve: CurvePoint[], t: number) =>
   curve.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
