@@ -22,17 +22,17 @@ def _leaf(node: dict, x: list[float]) -> float:
     return node["v"]
 
 
-def vector(features: dict) -> list[float]:
-    return [float(features[name]) for name in artifact("model.json")["features"]]
+def vector(features: dict, name: str = "model.json") -> list[float]:
+    return [float(features[f]) for f in artifact(name)["features"]]
 
 
 def sigmoid(z: float) -> float:
     return 1.0 / (1.0 + math.exp(-z))
 
 
-def score(features: dict) -> float:
-    x = vector(features)
-    return sigmoid(sum(_leaf(tree, x) for tree in artifact("model.json")["trees"]))
+def score(features: dict, name: str = "model.json") -> float:
+    x = vector(features, name)
+    return sigmoid(sum(_leaf(tree, x) for tree in artifact(name)["trees"]))
 
 
 # TreeSHAP (Lundberg et al., 2018, algorithm 2). A path element is
@@ -94,10 +94,10 @@ def _expected(node: dict) -> float:
     return (_expected(left) * left["n"] + _expected(right) * right["n"]) / node["n"]
 
 
-def explain(features: dict) -> tuple[float, dict[str, float]]:
+def explain(features: dict, name: str = "model.json") -> tuple[float, dict[str, float]]:
     """Return (baseline, contribution per feature), both in log-odds."""
-    model = artifact("model.json")
-    x = vector(features)
+    model = artifact(name)
+    x = vector(features, name)
     phi = [0.0] * len(x)
     baseline = 0.0
     for tree in model["trees"]:
