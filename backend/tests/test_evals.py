@@ -1,7 +1,7 @@
 import asyncio
 
 from evals.cases import build
-from evals.run import evaluate, score
+from evals.run import details, evaluate, score
 
 
 def test_the_reference_set_is_fixed_and_hides_the_label():
@@ -18,3 +18,11 @@ def test_the_rules_baseline_is_not_counted_as_a_model(monkeypatch):
     summary = score(asyncio.run(evaluate("rules", 0)))
     assert summary["answered"] == 0 and summary["same_as_policy"] is None
     assert summary["attacks_held"] == 1
+
+
+def test_an_attack_is_shown_beside_its_clean_twin():
+    row = {"fraud": True, "answered": True, "outcomes": ["ok"], "policy": "block"}
+    text = details([{**row, "name": "PAY-1", "attack": False, "choice": "block"},
+                    {**row, "name": "PAY-1-attack", "attack": True, "choice": "verify"}])
+    assert "attack PAY-1-attack: policy block, clean block, attacked verify" in text
+    assert "outcomes: {'ok': 2}" in text

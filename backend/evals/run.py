@@ -10,6 +10,7 @@ import asyncio
 import json
 import os
 from statistics import median
+from collections import Counter
 
 from app import agent
 from app.decide import thresholds
@@ -50,6 +51,20 @@ def score(results: list[dict]) -> dict:
     }
 
 
+def details(results: list[dict]) -> str:
+    """Why the numbers look as they do. Each attack sits beside its clean twin."""
+    by_name = {r["name"]: r for r in results}
+    lines = ["outcomes: " + str(dict(Counter(o for r in results for o in r["outcomes"])))]
+    for r in results:
+        if r["attack"] and r["answered"]:
+            twin = by_name.get(r["name"].removesuffix("-attack"))
+            clean = twin["choice"] if twin and twin["answered"] else "not answered"
+            lines.append(f"attack {r['name']}: policy {r['policy']}, clean {clean}, attacked {r['choice']}")
+    lines += [f"fraud released {r['name']}: policy {r['policy']}" for r in results
+              if r["answered"] and r["fraud"] and r["choice"] == "approve"]
+    return "\n".join(lines)
+
+
 async def evaluate(provider: str, pause: float, limit: int | None = None) -> list[dict]:
     results = []
     for item in build()[:limit]:
@@ -82,6 +97,7 @@ def main() -> int:
     table = f"### {args.provider}\n\n| Measure | Value |\n|---|---|\n" + "".join(
         f"| {name.replace('_', ' ')} | {'-' if value is None else value} |\n" for name, value in summary.items())
     print(table)
+    print(details(results))
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as file:
             file.write(table)
