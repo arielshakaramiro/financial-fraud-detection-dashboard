@@ -1,9 +1,6 @@
-"""Short case note for a reviewer. Uses Gemini when a key is set, else a template."""
-import os
+"""Short case note for a reviewer. A model writes it when a key is set, else a template."""
+from . import llm
 
-import httpx
-
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 LANGUAGES = {"en": "English", "id": "Indonesian"}
 
 
@@ -40,8 +37,7 @@ def template_note(score: float, threshold: float, amount: float, hour: int,
 async def case_note(score: float, threshold: float, amount: float, hour: int,
                     contributions: dict[str, float], lang: str) -> dict:
     fallback = template_note(score, threshold, amount, hour, contributions, lang)
-    key = os.getenv("GEMINI_API_KEY")
-    if not key:
+    if not llm.enabled():
         return {"note": fallback, "source": "template"}
     top = sorted(contributions.items(), key=lambda kv: -abs(kv[1]))[:5]
     prompt = (
@@ -51,13 +47,5 @@ async def case_note(score: float, threshold: float, amount: float, hour: int,
         f"score={score:.4f} threshold={threshold:.4f} amount_eur={amount:.2f} hour={hour}\n"
         "contributions in log-odds: " + ", ".join(f"{k}={v:+.2f}" for k, v in top)
     )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-    try:
-        async with httpx.AsyncClient(timeout=12) as client:
-            response = await client.post(url, headers={"x-goog-api-key": key},
-                                         json={"contents": [{"parts": [{"text": prompt}]}]})
-            response.raise_for_status()
-            text = response.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-    except (httpx.HTTPError, KeyError, IndexError, ValueError):
-        return {"note": fallback, "source": "template"}
-    return {"note": text, "source": MODEL} if text else {"note": fallback, "source": "template"}
+    written = await llm.generate(prompt)
+    return {"note": written[0], "source": written[1]} if written else {"note": fallback, "source": "template"}

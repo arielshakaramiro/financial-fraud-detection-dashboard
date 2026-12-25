@@ -71,6 +71,8 @@ Import the repository and choose the **Services** framework preset; `vercel.json
 | `SUPABASE_KEY` | yes | publishable key |
 | `GEMINI_API_KEY` | no | model-written summaries (a template is used without it) |
 | `GEMINI_MODEL` | no | model name |
+| `GROQ_API_KEY` | no | second provider, used when Gemini is missing or fails |
+| `GROQ_MODEL` | no | model name, default `openai/gpt-oss-20b` |
 
 For email sign-up, set the Supabase Auth Site URL to the deployed address.
 
