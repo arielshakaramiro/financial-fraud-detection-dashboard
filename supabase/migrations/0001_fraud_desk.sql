@@ -53,6 +53,7 @@ create table public.events (
   created_at timestamptz not null default now()
 );
 create index events_recent on public.events (workspace_id, id desc);
+create index events_transaction on public.events (transaction_id);
 
 create table public.rules (
   id bigint generated always as identity primary key,
@@ -63,6 +64,7 @@ create table public.rules (
   enabled boolean not null default true,
   created_at timestamptz not null default now()
 );
+create index rules_workspace on public.rules (workspace_id);
 
 create table public.api_keys (
   id bigint generated always as identity primary key,
@@ -72,6 +74,7 @@ create table public.api_keys (
   revoked boolean not null default false,
   created_at timestamptz not null default now()
 );
+create index api_keys_workspace on public.api_keys (workspace_id);
 
 alter table public.workspaces enable row level security;
 alter table public.transactions enable row level security;
