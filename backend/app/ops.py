@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import db, webhook
+from . import db, llm, webhook
 from .decide import MODEL, OPERATORS, backtest, decide, thresholds
 from .features import CATEGORY_CODES, CITIES, FEATURES, featurize
 from .investigate import briefing
@@ -69,7 +69,7 @@ def config():
         "model": {k: report[k] for k in ("synthetic", "rows", "test_ap", "test_auc", "precision", "recall",
                                           "threshold", "block_threshold", "review_cost")},
         "features": FEATURES, "categories": CATEGORY_CODES, "cities": list(CITIES),
-        "llm": bool(os.getenv("GEMINI_API_KEY")),
+        "llm": llm.enabled(),
     }
 
 
