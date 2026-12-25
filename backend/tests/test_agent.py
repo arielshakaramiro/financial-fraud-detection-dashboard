@@ -142,3 +142,22 @@ def test_the_error_code_is_kept_but_never_the_message():
     request = httpx.Request("POST", "https://api.groq.com")
     response = httpx.Response(400, request=request, json={"error": {"code": "tool_use_failed", "message": "secret"}})
     assert llm.reason(httpx.HTTPStatusError("x", request=request, response=response)) == "http_400:tool_use_failed"
+
+
+@pytest.mark.parametrize("claim", [
+    "Risk score 55.3 % exceeds the policy threshold of 90 % for blocking.",
+    "Risk of 95% is below the 90% threshold.",
+    "Risiko 55,3% melebihi ambang 90%.",
+])
+def test_a_comparison_that_points_the_wrong_way_is_caught(claim):
+    assert guard.backwards(claim)
+
+
+@pytest.mark.parametrize("claim", [
+    "Risk is 55.3%, below the block threshold of 90%.",
+    "Risk of 55.3% does not exceed 90%.",
+    "Risiko 55,3% di atas ambang tinjau 2%, tidak melebihi 90%.",
+    "Amount is 35.6 times usual and risk is 55.3%.",
+])
+def test_a_true_comparison_passes(claim):
+    assert not guard.backwards(claim)
