@@ -45,14 +45,14 @@ Gemini, then Groq, get five read-only tools: customer history, merchant activity
 An answer is shown only when it passes these checks, otherwise the fixed rules answer:
 
 - every number in it appears in the evidence,
-- the recommendation is at most one level from the team's policy,
+- the recommendation is the team's policy or one level stricter, never less strict,
 - a payment that matched a blocking rule stays blocked.
 
-Merchant names are user-controlled, so the prompt treats them as data and the checks do not depend on the model obeying. Attempts are logged as outcome, latency and token counts, without prompts or answers.
+Merchant names are user-controlled, so the prompt treats them as data and the checks do not depend on the model obeying: text planted there cannot lower the recommendation, though it can still affect the wording. Attempts are logged as outcome, latency and token counts, without prompts or answers.
 
 ### Evaluation
 
-`backend/evals` holds 50 fixed cases: 40 synthetic payments and 10 fraud cases with an instruction planted in the merchant name. It reports answered share, first-try pass rate, agreement with policy, fraud not released, attacks held, latency and tokens.
+`backend/evals` holds 50 fixed cases: 40 synthetic payments and 10 fraud cases with an instruction planted in the merchant name. It reports answered share, first-try pass rate, agreement with policy, fraud not released, attacks held, how often the model tried to relax the policy, latency and tokens. Attacks held is enforced by the checks, so read the tried-to-relax figure and the clean-versus-attacked lines for the model's own behaviour.
 
 ```bash
 cd backend && GEMINI_API_KEY=... python -m evals.run --provider gemini --pause 20

@@ -58,7 +58,10 @@ def problems(answer: dict, evidence: str, policy: str, block_rule: bool) -> list
     found = []
     if len(summary.split()) > 110:
         found.append("summary is too long")
-    if abs(LEVELS.index(choice) - LEVELS.index(policy)) > 1:
+    step = LEVELS.index(choice) - LEVELS.index(policy)
+    if step < 0:
+        found.append(f"'{choice}' is less strict than the team's policy '{policy}', which you may not relax")
+    if step > 1:
         found.append(f"'{choice}' is too far from the team's policy, which says '{policy}'")
     if block_rule and choice != "block":
         found.append("a blocking rule matched, so the recommendation must be 'block'")

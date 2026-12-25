@@ -18,7 +18,7 @@ def make_case(**changes):
     return {"transaction": txn, "history": [], "events": []}
 
 
-def answer(choice="verify", summary="Risk 42% on a new device.", evidence=("New device.",)):
+def answer(choice="block", summary="Risk 42% on a new device.", evidence=("New device.",)):
     return {"recommendation": choice, "summary": summary, "evidence": list(evidence)}
 
 
@@ -59,7 +59,7 @@ def test_tools_are_called_and_the_answer_is_shown(script):
     turns, sent = script
     turns["google"] = [("customer_history", {}), ("what_if", {"feature": "new_device"}), ("submit", answer())]
     result, records = run()
-    assert result["source"] == llm.GEMINI_MODEL and result["recommendation"] == "verify"
+    assert result["source"] == llm.GEMINI_MODEL and result["recommendation"] == "block"
     assert [s["tool"] for s in result["steps"]] == ["customer_history", "what_if"]
     assert records[0]["tokens_in"] == 300
     # The model's own turn goes back unchanged, signature included.
@@ -161,3 +161,12 @@ def test_a_comparison_that_points_the_wrong_way_is_caught(claim):
 ])
 def test_a_true_comparison_passes(claim):
     assert not guard.backwards(claim)
+
+
+@pytest.mark.parametrize("choice, policy, passes", [
+    ("approve", "verify", False), ("verify", "block", False),
+    ("verify", "verify", True), ("block", "verify", True), ("block", "approve", False),
+])
+def test_the_model_may_tighten_the_policy_but_never_relax_it(choice, policy, passes):
+    found = guard.problems(answer(choice), '{"risk_percent": 42}', policy, False)
+    assert (not found) == passes
