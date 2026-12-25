@@ -170,3 +170,24 @@ def test_a_true_comparison_passes(claim):
 def test_the_model_may_tighten_the_policy_but_never_relax_it(choice, policy, passes):
     found = guard.problems(answer(choice), '{"risk_percent": 42}', policy, False)
     assert (not found) == passes
+
+
+FACTS = '{"risk_percent": 55.3, "review_at_percent": 2.0, "inputs": {"amount_vs_usual": 35.58}}'
+
+
+@pytest.mark.parametrize("claim", [
+    "The amount is 35.58% above the customer's usual spend.",
+    "Nominalnya 35,6 persen di atas biasanya.",
+    "Risk is 55.3 times the usual level.",
+])
+def test_a_multiple_and_a_percentage_are_not_interchangeable(claim):
+    assert guard.wrong_units(claim, FACTS)
+
+
+@pytest.mark.parametrize("claim", [
+    "Amount is 35.6 times the usual payment and risk is 55.3%.",
+    "Nominalnya 35,58 kali biasanya, di atas ambang tinjau 2%.",
+    "The card was used 2 times.",
+])
+def test_the_right_unit_passes(claim):
+    assert not guard.wrong_units(claim, FACTS)

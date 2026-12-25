@@ -9,6 +9,8 @@ LESS = "below|under|less than|lower than|di bawah|kurang dari|lebih rendah dari|
 COMPARISON = re.compile(
     rf"(?=(\d+(?:[.,]\d+)?)\s*%([^%;]{{0,40}}?)\b({MORE}|{LESS})\b[^%;]{{0,40}}?(\d+(?:[.,]\d+)?)\s*%)", re.I)
 NEGATION = re.compile(r"\b(not|never|tidak|belum)\b|n't", re.I)
+PERCENT = re.compile(r"(\d+(?:[.,]\d+)?)\s*(?:%|percent\b|persen\b)", re.I)
+TIMES = re.compile(r"(\d+[.,]\d+)\s*(?:x\b|×|times\b|kali\b)", re.I)
 
 
 def readings(token: str) -> list[tuple[float, int]]:
@@ -47,6 +49,20 @@ def backwards(answer: str) -> list[str]:
     return bad
 
 
+def wrong_units(answer: str, evidence: str) -> list[str]:
+    """A multiple of the usual amount written as a percentage, or the reverse."""
+    ratios, percents = ([float(v) for v in re.findall(rf'"{key}":\s*(\d+(?:\.\d+)?)', evidence)]
+                        for key in ("amount_vs_usual", r"\w*percent\w*"))
+
+    def among(token: str, known: list[float]) -> bool:
+        return any(abs(value - k) <= 0.5 * 10 ** -places + 1e-9
+                   for value, places in readings(token) for k in known)
+
+    return [match[0] for pattern, meant, other in ((PERCENT, ratios, percents), (TIMES, percents, ratios))
+            for match in pattern.finditer(answer)
+            if among(match[1], meant) and not among(match[1], other)]
+
+
 def problems(answer: dict, evidence: str, policy: str, block_rule: bool) -> list[str]:
     """Why this answer cannot be shown. Empty means it passed."""
     choice, summary = answer.get("recommendation"), answer.get("summary")
@@ -68,6 +84,9 @@ def problems(answer: dict, evidence: str, policy: str, block_rule: bool) -> list
     wrong = backwards(". ".join([summary, *points]))
     if wrong:
         found.append("these comparisons are the wrong way round: " + ", ".join(wrong[:3]))
+    units = wrong_units(". ".join([summary, *points]), evidence)
+    if units:
+        found.append("these mix up 'times the usual amount' and percent: " + ", ".join(units[:3]))
     missing = unsupported(" ".join([summary, *points]), evidence)
     if missing:
         found.append("these numbers are not in the evidence: " + ", ".join(missing[:5]))
