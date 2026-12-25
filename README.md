@@ -14,6 +14,10 @@
 
 No sign-up needed. Press **Simulate 100 payments**, open a case and press **Investigate**.
 
+<a href="docs/video/fraud-desk-demo.mp4"><img src="docs/images/demo-preview.webp" alt="Preview of the Fraud Desk demo video" width="900"></a>
+
+[Watch the full demo with sound (54 s)](docs/video/fraud-desk-demo.mp4)
+
 <img src="docs/images/overview.jpg" alt="Fraud Desk overview page" width="900">
 
 </div>
