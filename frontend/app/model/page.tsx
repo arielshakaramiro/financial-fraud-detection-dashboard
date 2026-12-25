@@ -1,16 +1,31 @@
 "use client";
 import Comparison from "@/components/Comparison";
 import Title from "@/components/Title";
+import ModelTabs from "@/components/ModelTabs";
+import { percent } from "@/lib/api";
+import { useSession } from "@/lib/session";
 import { useDesk } from "@/lib/store";
 
 export default function ModelPage() {
   const { report, t, lang } = useDesk();
+  const { config } = useSession();
   if (!report) return <p className="note">{t("Loading…", "Memuat…")}</p>;
   const n = (v: number) => v.toLocaleString(lang === "id" ? "id-ID" : "en-GB");
   const d = report.dataset;
   return (
     <>
-      <Title text={t("How the model was built and tested", "Cara model dibuat dan diuji")} />
+      <ModelTabs />
+      <Title text={t("How the models were built and tested", "Cara model dibuat dan diuji")} />
+      {config && (
+        <section className="card">
+          <h2>{t("Operations model (synthetic data)", "Model operasional (data sintetis)")}</h2>
+          <p>
+            {t(`Scores the Cases page. Trained on ${n(config.model.rows)} generated payments; on later generated payments: AP ${config.model.test_ap}, AUC ${config.model.test_auc}, recall ${percent(config.model.recall)} at precision ${percent(config.model.precision)}. These figures show it learned the generator's patterns, not how it would do at a bank.`,
+              `Menilai halaman Kasus. Dilatih pada ${n(config.model.rows)} transaksi buatan; pada transaksi buatan sesudahnya: AP ${config.model.test_ap}, AUC ${config.model.test_auc}, recall ${percent(config.model.recall)} dengan precision ${percent(config.model.precision)}. Angka ini menunjukkan model mempelajari pola buatan, bukan kinerjanya di bank.`)}
+          </p>
+        </section>
+      )}
+      <h2>{t("Benchmark on real card data", "Benchmark pada data kartu asli")}</h2>
       <p className="lede">
         {t(`LightGBM with ${report.trees} trees on ${n(d.rows)} transactions, ${n(d.fraud)} of them fraud.`,
           `LightGBM dengan ${report.trees} pohon pada ${n(d.rows)} transaksi, ${n(d.fraud)} di antaranya penipuan.`)}

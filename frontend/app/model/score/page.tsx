@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { api, euro, percent, type Features, type Txn } from "@/lib/api";
+import ModelTabs from "@/components/ModelTabs";
 import { COLUMNS, MAX_ROWS, parse } from "@/lib/csv";
 import Title from "@/components/Title";
 import { useDesk } from "@/lib/store";
@@ -45,6 +46,7 @@ export default function ScorePage() {
 
   return (
     <>
+      <ModelTabs />
       <Title text={t("Score your own file", "Nilai berkasmu sendiri")} />
       <p className="lede">
         {t(`A CSV with V1 to V28, Amount and Time, up to ${MAX_ROWS} rows. Nothing is stored.`,

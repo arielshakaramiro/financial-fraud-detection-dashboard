@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import ModelTabs from "@/components/ModelTabs";
 import CostChart from "@/components/CostChart";
 import Stat from "@/components/Stat";
 import Tape from "@/components/Tape";
@@ -22,7 +23,8 @@ export default function ThresholdPage() {
 
   return (
     <>
-      <Title text={t("Catch fraud before it clears.", "Tangkap penipuan sebelum lolos.")} />
+      <ModelTabs />
+      <Title text={t("Choose a threshold by its cost", "Pilih ambang dari biayanya")} />
       <p className="lede">
         {t(`At ${percent(threshold)}, you catch ${point.tp} of ${total} frauds and hold ${point.fp} honest payments. Drag the red line to change that.`,
           `Pada ${percent(threshold)}, ${point.tp} dari ${total} penipuan tertangkap dan ${point.fp} pembayaran jujur ikut tertahan. Geser garis merah untuk mengubahnya.`)}
