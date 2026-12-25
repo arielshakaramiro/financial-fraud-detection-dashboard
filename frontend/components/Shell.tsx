@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import Backdrop from "@/components/Backdrop";
+import ClickSpark from "@/components/reactbits/ClickSpark";
 import { useDesk } from "@/lib/store";
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -14,7 +16,8 @@ export default function Shell({ children }: { children: ReactNode }) {
     ["/model", t("About the model", "Tentang model")],
   ];
   return (
-    <>
+    <ClickSpark sparkColor="#8fb4ff" sparkSize={10} sparkRadius={20}>
+      <Backdrop />
       <header className="bar">
         <Link href="/" className="brand">Fraud Desk</Link>
         <nav aria-label="Main">
@@ -35,6 +38,6 @@ export default function Shell({ children }: { children: ReactNode }) {
           "Demo dengan dataset kartu publik ULB (Eropa, September 2013). Bukan untuk keputusan pembayaran sungguhan.")}
         {" "}<a href="https://github.com/arielshakaramiro/financial-fraud-detection-dashboard">GitHub</a>
       </footer>
-    </>
+    </ClickSpark>
   );
 }

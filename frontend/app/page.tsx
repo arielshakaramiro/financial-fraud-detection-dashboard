@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import CostChart from "@/components/CostChart";
+import Stat from "@/components/Stat";
 import Tape from "@/components/Tape";
-import { api, euro, nearest, percent, type Txn } from "@/lib/api";
+import Title from "@/components/Title";
+import { api, nearest, percent, type Txn } from "@/lib/api";
 import { useDesk } from "@/lib/store";
 
 export default function ThresholdPage() {
@@ -20,14 +22,18 @@ export default function ThresholdPage() {
 
   return (
     <>
-      <h1>
-        {t(`At ${percent(threshold)}, you catch ${point.tp} of ${total} frauds and hold ${point.fp} honest payments.`,
-          `Pada ${percent(threshold)}, ${point.tp} dari ${total} penipuan tertangkap dan ${point.fp} pembayaran jujur ikut tertahan.`)}
-      </h1>
+      <Title text={t("Catch fraud before it clears.", "Tangkap penipuan sebelum lolos.")} />
       <p className="lede">
-        {t(`Drag the red line. ${euro(point.missed_amount)} of fraud would get through.`,
-          `Geser garis merah. Penipuan senilai ${euro(point.missed_amount)} akan lolos.`)}
+        {t(`At ${percent(threshold)}, you catch ${point.tp} of ${total} frauds and hold ${point.fp} honest payments. Drag the red line to change that.`,
+          `Pada ${percent(threshold)}, ${point.tp} dari ${total} penipuan tertangkap dan ${point.fp} pembayaran jujur ikut tertahan. Geser garis merah untuk mengubahnya.`)}
       </p>
+      <div className="stats">
+        <Stat tone="clear" label={t("Frauds caught", "Penipuan tertangkap")} value={point.tp} suffix={` / ${total}`} />
+        <Stat label={t("Honest payments held", "Pembayaran jujur tertahan")} value={point.fp} />
+        <Stat tone="flag" label={t("Fraud that gets through", "Penipuan yang lolos")} value={Math.round(point.missed_amount)} prefix="€" />
+        <Stat label={t("Total cost", "Total biaya")} value={Math.round(point.missed_amount + (point.tp + point.fp) * reviewCost)} prefix="€"
+          hint={t("missed fraud plus reviews", "penipuan lolos plus tinjauan")} />
+      </div>
       <Tape rows={rows} />
       <div className="controls">
         <button onClick={() => setThreshold(report.threshold)}>

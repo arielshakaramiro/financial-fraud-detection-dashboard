@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: "Fraud Desk: card fraud scoring with explanations",
   description: "Set an alert threshold by its cost, review flagged transactions and see why each one scored high.",
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#060a16" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
