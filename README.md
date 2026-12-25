@@ -1,57 +1,70 @@
 <div align="center">
 
-# Fraud Desk
+<img src="docs/readme/header.svg" width="100%" alt="Fraud Desk: catch fraud before it clears">
 
-**Score card payments, explain every score, and let a person decide.**
+<p>
+  <a href="https://cdn.jsdelivr.net/gh/arielshakaramiro/financial-fraud-detection-dashboard@7a0e389df2f2748d634ffdc884a14993af45639b/docs/video/fraud-desk-demo.mp4"><img src="docs/readme/button-demo.svg" height="48" alt="Watch the demo (0:54)"></a>&nbsp;&nbsp;
+  <a href="https://fraud-desk-sigma.vercel.app"><img src="docs/readme/button-live.svg" height="48" alt="Open the live app"></a>
+</p>
 
 [![CI](https://github.com/arielshakaramiro/financial-fraud-detection-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/arielshakaramiro/financial-fraud-detection-dashboard/actions/workflows/ci.yml)
-![Next.js](https://img.shields.io/badge/Next.js-16-111827?logo=nextdotjs)
-![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi&logoColor=white)
-![LightGBM](https://img.shields.io/badge/LightGBM-TreeSHAP-4f46e5)
-![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ecf8e?logo=supabase&logoColor=white)
-
-### [Open the live demo](https://fraud-desk-sigma.vercel.app)
-
-No sign-up needed. Press **Simulate 100 payments**, open a case and press **Investigate**.
-
-<a href="docs/video/fraud-desk-demo.mp4"><img src="docs/images/demo-preview.webp" alt="Preview of the Fraud Desk demo video" width="900"></a>
-
-[Watch the full demo with sound (54 s)](docs/video/fraud-desk-demo.mp4)
-
-<img src="docs/images/overview.jpg" alt="Fraud Desk overview page" width="900">
+[![Next.js 16](https://img.shields.io/badge/Next.js_16-0d1330?logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0d1330?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![LightGBM](https://img.shields.io/badge/LightGBM-0d1330)](https://lightgbm.readthedocs.io)
+[![Supabase](https://img.shields.io/badge/Supabase-0d1330?logo=supabase&logoColor=white)](https://supabase.com)
 
 </div>
 
-## What it does
+<br>
 
-| | |
-|---|---|
-| **Case queue** | Block, release or reopen a payment, with notes and an audit trail |
-| **Explanations** | Exact TreeSHAP contributions for every score |
-| **AI investigator** | A model chooses what to look up, recommends an action and shows its steps |
-| **Rules** | Conditions that can only make a decision stricter, backtested before saving |
-| **Monitoring** | Feature and score drift (PSI), latency, confirmed precision, recalibration |
-| **Integration** | Hashed API keys, a scoring endpoint, HMAC-signed webhooks |
-| **Model lab** | Benchmark on real card data, cost-based threshold, CSV scoring |
+<a href="https://cdn.jsdelivr.net/gh/arielshakaramiro/financial-fraud-detection-dashboard@7a0e389df2f2748d634ffdc884a14993af45639b/docs/video/fraud-desk-demo.mp4"><img src="docs/readme/demo-loop.webp" width="100%" alt="Animated preview of Fraud Desk: a flagged payment, its explanation and the investigator"></a>
 
-The interface is available in English and Indonesian.
+<p align="center"><sub>Silent preview. Click it, or the demo button, to watch with sound. The data shown is synthetic.</sub></p>
 
-## A closer look
+## What you can do
 
 <table>
 <tr>
-<td width="34%" valign="top">
-<img src="docs/images/investigator.jpg" alt="AI investigator result with the steps it took">
-<p align="center">AI investigator and its trace</p>
+<td width="50%" valign="top">
+<img src="docs/readme/card-queue.jpg" alt="Case queue sorted by risk">
+<h3>Work the riskiest first</h3>
+Block, release or reopen a payment, with notes and an audit trail.
 </td>
-<td width="66%" valign="top">
-<img src="docs/images/monitoring.jpg" alt="Monitoring page with data drift">
-<p align="center">Drift and analyst-confirmed precision</p>
+<td width="50%" valign="top">
+<img src="docs/readme/card-explain.jpg" alt="Contributions behind one score">
+<h3>Know why it was flagged</h3>
+Exact TreeSHAP contributions for every score.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/readme/card-agent.jpg" alt="Evidence the AI investigator looked up">
+<h3>Let an agent gather evidence</h3>
+A model chooses what to look up, recommends an action and shows its steps. You decide.
+</td>
+<td width="50%" valign="top">
+<img src="docs/readme/card-rules.jpg" alt="Rule builder with a backtest result">
+<h3>Test a rule before saving it</h3>
+Rules can only make a decision stricter. The backtest shows what each would cost.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/readme/card-drift.jpg" alt="Data drift chart">
+<h3>Watch for drift</h3>
+Feature and score drift (PSI), latency, confirmed precision and recalibration.
+</td>
+<td width="50%" valign="top">
+<img src="docs/readme/card-api.jpg" alt="Form that scores a payment through the API">
+<h3>Connect your system</h3>
+Hashed API keys, one scoring endpoint and HMAC-signed webhooks.
 </td>
 </tr>
 </table>
 
-## Architecture
+There is no sign-up: press **Simulate 100 payments**, open a case and press **Investigate**. A model lab benchmarks the models on real card data and scores CSV files. The interface works in English and Bahasa Indonesia.
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -68,7 +81,23 @@ flowchart LR
 
 One Vercel project runs both services (`vercel.json`). The API scores trees and computes SHAP values in plain Python, so it ships without LightGBM or NumPy; tests compare both against LightGBM's own output.
 
-## Models
+## How AI answers are checked
+
+Gemini, then Groq, get five read-only tools: customer history, merchant activity, similar decided cases, matched rules and a what-if rescoring. The model cannot decide or change anything.
+
+An answer is shown only when it passes these checks. Otherwise the next provider is tried, then the fixed rules answer.
+
+- Every number in it appears in the evidence.
+- Percentages are compared the right way round.
+- "Times the usual amount" is not written as a percentage, or the reverse.
+- The recommendation is the team's policy or one level stricter, never less strict.
+- A payment that matched a blocking rule stays blocked.
+
+The checks cover these points only. They do not verify every sentence.
+
+Merchant names are user-controlled, so the prompt treats them as data. Text planted there cannot lower the recommendation, though it can still affect the wording. Each attempt is logged as outcome, latency and token counts, without prompts or answers.
+
+## How good the models are
 
 | Model | Data | Used for | Test AP |
 |---|---|---|---|
@@ -88,33 +117,14 @@ Benchmark data is split by time (60% train, 20% validation, 20% test), with the 
 
 Random Forest scores slightly higher on test. LightGBM was chosen on validation, and switching after seeing test figures would make them less trustworthy.
 
-## AI investigator
+## Built with
 
-Gemini, then Groq, get five read-only tools: customer history, merchant activity, similar decided cases, matched rules and a what-if rescoring. The model cannot decide or change anything.
+Next.js, React and TypeScript, FastAPI and Python, LightGBM with TreeSHAP, Supabase Postgres, with Gemini and Groq as AI providers. Hosted on Vercel.
 
-An answer is shown only when it passes these checks. Otherwise the next provider is tried, then the fixed rules answer.
+## For developers
 
-- Every number in it appears in the evidence.
-- Percentages are compared the right way round.
-- "Times the usual amount" is not written as a percentage, or the reverse.
-- The recommendation is the team's policy or one level stricter, never less strict.
-- A payment that matched a blocking rule stays blocked.
-
-The checks cover these points only. They do not verify every sentence.
-
-Merchant names are user-controlled, so the prompt treats them as data. Text planted there cannot lower the recommendation, though it can still affect the wording. Each attempt is logged as outcome, latency and token counts, without prompts or answers.
-
-### Evaluation
-
-`backend/evals` holds 50 fixed cases: 40 synthetic payments and 10 fraud cases with an instruction planted in the merchant name. It reports answered share, first-try pass rate, agreement with policy, fraud not released, attacks held, how often the model tried to relax the policy, latency and tokens. "Attacks held" is enforced by the checks, so read the tried-to-relax figure for the model's own behaviour.
-
-```bash
-cd backend && GEMINI_API_KEY=... python -m evals.run --provider gemini --pause 20
-```
-
-On GitHub, add the secrets `GEMINI_API_KEY` and `GROQ_API_KEY`, then run the **AI evaluation** workflow.
-
-## Score a payment from your system
+<details>
+<summary><b>Score a payment from your system</b></summary>
 
 Create a key on the **Integrate** page, then:
 
@@ -127,7 +137,23 @@ curl -X POST https://fraud-desk-sigma.vercel.app/api/v1/transactions \
 
 The response carries `id`, `ref`, `score`, `action` and `rule_hits`. Flagged payments are also posted to your webhook, signed in the `x-frauddesk-signature` header (HMAC SHA-256 of the body).
 
-## Run locally
+</details>
+
+<details>
+<summary><b>AI evaluation</b></summary>
+
+`backend/evals` holds 50 fixed cases: 40 synthetic payments and 10 fraud cases with an instruction planted in the merchant name. It reports answered share, first-try pass rate, agreement with policy, fraud not released, attacks held, how often the model tried to relax the policy, latency and tokens. "Attacks held" is enforced by the checks, so read the tried-to-relax figure for the model's own behaviour.
+
+```bash
+cd backend && GEMINI_API_KEY=... python -m evals.run --provider gemini --pause 20
+```
+
+On GitHub, add the secrets `GEMINI_API_KEY` and `GROQ_API_KEY`, then run the **AI evaluation** workflow.
+
+</details>
+
+<details>
+<summary><b>Run it</b></summary>
 
 You need Python 3.12, Node 22 and Postgres. Apply the files in `supabase/migrations/` in order (on plain Postgres, run `backend/tests/sql/supabase_stub.sql` first).
 
@@ -148,7 +174,10 @@ python ml/train.py path/to/creditcard.csv      # benchmark, full ULB CSV
 python ml/train_ops.py [labels.csv]            # operations, optionally with exported decisions
 ```
 
-## Deploy to Vercel
+</details>
+
+<details>
+<summary><b>Deploy to Vercel</b></summary>
 
 Import the repository, choose the **Services** framework preset, apply the migrations to a Supabase project and set these variables (names also in `backend/.env.example`):
 
@@ -163,16 +192,21 @@ Import the repository, choose the **Services** framework preset, apply the migra
 
 Without AI keys the fixed rules answer. For email sign-up, set the Supabase Auth Site URL to the deployed address.
 
-## Project layout
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
 
 ```
 frontend/     Next.js web app
 backend/      FastAPI service, tests, AI evaluation
 ml/           data generator and training scripts
 supabase/     database migrations
-docs/         screenshots and the earlier Streamlit version's docs
+docs/         README images, demo video and the earlier Streamlit version's docs
 app.py        earlier Streamlit dashboard (with preprocessing/, tests/, data/)
 ```
+
+</details>
 
 ## Security and limits
 
@@ -185,6 +219,10 @@ app.py        earlier Streamlit dashboard (with preprocessing/, tests/, data/)
 
 This project started as a [Streamlit dashboard](https://shaka-fraud-detection.streamlit.app/) comparing several fraud models. Its documentation (in Indonesian) is in [`docs/streamlit`](docs/streamlit/README.md).
 
-## Licence
+## License
 
 Copyright © Ariel Shakaramiro. All rights reserved, see [LICENSE](LICENSE). The components in `frontend/components/reactbits/` come from [React Bits](https://reactbits.dev) under their own [MIT + Commons Clause licence](frontend/components/reactbits/LICENSE.md).
+
+---
+
+<div align="center">Built by <a href="https://github.com/arielshakaramiro">arielshakaramiro</a></div>
