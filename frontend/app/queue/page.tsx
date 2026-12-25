@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import CaseFile from "@/components/CaseFile";
 import { api, euro, percent, type Txn } from "@/lib/api";
+import Title from "@/components/Title";
 import { useDesk } from "@/lib/store";
 
 export default function QueuePage() {
@@ -21,7 +22,7 @@ export default function QueuePage() {
 
   return (
     <>
-      <h1>{t(`${flagged.length} transactions are waiting for review`, `${flagged.length} transaksi menunggu tinjauan`)}</h1>
+      <Title text={t(`${flagged.length} transactions are waiting for review`, `${flagged.length} transaksi menunggu tinjauan`)} />
       <p className="lede">
         {done.length
           ? t(`You decided ${done.length}; ${right} match the recorded outcome.`, `Kamu memutuskan ${done.length}; ${right} sesuai dengan hasil tercatat.`)

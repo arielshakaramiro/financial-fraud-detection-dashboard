@@ -1,5 +1,6 @@
 "use client";
 import Comparison from "@/components/Comparison";
+import Title from "@/components/Title";
 import { useDesk } from "@/lib/store";
 
 export default function ModelPage() {
@@ -9,7 +10,7 @@ export default function ModelPage() {
   const d = report.dataset;
   return (
     <>
-      <h1>{t("How the model was built and tested", "Cara model dibuat dan diuji")}</h1>
+      <Title text={t("How the model was built and tested", "Cara model dibuat dan diuji")} />
       <p className="lede">
         {t(`LightGBM with ${report.trees} trees on ${n(d.rows)} transactions, ${n(d.fraud)} of them fraud.`,
           `LightGBM dengan ${report.trees} pohon pada ${n(d.rows)} transaksi, ${n(d.fraud)} di antaranya penipuan.`)}

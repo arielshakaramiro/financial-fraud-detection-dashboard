@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { api, euro, percent, type Features, type Txn } from "@/lib/api";
 import { COLUMNS, MAX_ROWS, parse } from "@/lib/csv";
+import Title from "@/components/Title";
 import { useDesk } from "@/lib/store";
 
 export default function ScorePage() {
@@ -44,7 +45,7 @@ export default function ScorePage() {
 
   return (
     <>
-      <h1>{t("Score your own file", "Nilai berkasmu sendiri")}</h1>
+      <Title text={t("Score your own file", "Nilai berkasmu sendiri")} />
       <p className="lede">
         {t(`A CSV with V1 to V28, Amount and Time, up to ${MAX_ROWS} rows. Nothing is stored.`,
           `CSV berisi V1 sampai V28, Amount, dan Time, maksimal ${MAX_ROWS} baris. Tidak ada yang disimpan.`)}
