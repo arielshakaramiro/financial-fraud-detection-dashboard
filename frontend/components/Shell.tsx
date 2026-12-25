@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import Backdrop from "@/components/Backdrop";
-import ClickSpark from "@/components/reactbits/ClickSpark";
+import { motion } from "motion/react";
 import { useDesk } from "@/lib/store";
 
 export default function Shell({ children }: { children: ReactNode }) {
@@ -16,13 +16,16 @@ export default function Shell({ children }: { children: ReactNode }) {
     ["/model", t("About the model", "Tentang model")],
   ];
   return (
-    <ClickSpark sparkColor="#8fb4ff" sparkSize={10} sparkRadius={20}>
+    <>
       <Backdrop />
       <header className="bar">
         <Link href="/" className="brand">Fraud Desk</Link>
         <nav aria-label="Main">
           {pages.map(([href, label]) => (
-            <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>
+            <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>
+              {path === href && <motion.i layoutId="nav-pill" className="pill" transition={{ type: "spring", bounce: 0.18, duration: 0.5 }} />}
+              <span>{label}</span>
+            </Link>
           ))}
         </nav>
         <button className="quiet" onClick={() => setLang(lang === "en" ? "id" : "en")}>
@@ -38,6 +41,6 @@ export default function Shell({ children }: { children: ReactNode }) {
           "Demo dengan dataset kartu publik ULB (Eropa, September 2013). Bukan untuk keputusan pembayaran sungguhan.")}
         {" "}<a href="https://github.com/arielshakaramiro/financial-fraud-detection-dashboard">GitHub</a>
       </footer>
-    </ClickSpark>
+    </>
   );
 }

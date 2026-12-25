@@ -36,7 +36,7 @@ export default function ThresholdPage() {
       </div>
       <Tape rows={rows} />
       <div className="controls">
-        <button onClick={() => setThreshold(report.threshold)}>
+        <button className="primary" onClick={() => setThreshold(report.threshold)}>
           {t("Use the validated threshold", "Pakai ambang tervalidasi")} ({percent(report.threshold)})
         </button>
         <label>

@@ -8,8 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
-    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "motion": "^15.0.3",
     "next": "^16.5.3",
     "react": "^19.3.1",
