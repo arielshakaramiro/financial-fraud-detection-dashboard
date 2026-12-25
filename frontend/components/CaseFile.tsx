@@ -55,7 +55,7 @@ export default function CaseFile({ txn, decision, onDecide }: Props) {
         {t("Exact TreeSHAP values in log-odds. Right raises risk, left lowers it. V1 to V28 are anonymised by the data owner.",
           "Nilai TreeSHAP eksak dalam log-odds. Kanan menaikkan risiko, kiri menurunkan. V1 sampai V28 disamarkan pemilik data.")}
       </p>
-      <button onClick={write} disabled={busy}>{busy ? t("Writing…", "Menulis…") : t("Write case note", "Tulis catatan kasus")}</button>
+      <button className="primary" onClick={write} disabled={busy}>{busy ? t("Writing…", "Menulis…") : t("Write case note", "Tulis catatan kasus")}</button>
       {note && (
         <blockquote>
           {note.note}

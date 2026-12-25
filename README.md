@@ -51,7 +51,7 @@ Two days of data from 2013, 74 frauds in the test period, anonymised features. A
 
 ---
 
-The radar backdrop, decrypted headings, count-up figures, spotlight cards and click sparks come from [React Bits](https://reactbits.dev), vendored in `frontend/components/reactbits/` under its MIT + Commons Clause licence.
+The gradient backdrop, blur-in headings, count-up figures and glowing cards come from [React Bits](https://reactbits.dev), vendored in `frontend/components/reactbits/` under its MIT + Commons Clause licence.
 
 # Streamlit dashboard (earlier version)
 

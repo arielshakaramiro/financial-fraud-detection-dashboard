@@ -14,7 +14,7 @@ export default function CostChart({ report, reviewCost }: { report: Report; revi
   const now = nearest(report.curve, threshold);
   const best = points.reduce((a, b) => (cost(b) < cost(a) ? b : a));
   return (
-    <section>
+    <section className="card">
       <h2>{t("What each threshold costs", "Biaya di tiap ambang")}</h2>
       <p className="lede">
         {t(`Missed fraud plus review work, on ${report.dataset.test.toLocaleString("en-GB")} later transactions.`,
@@ -24,6 +24,12 @@ export default function CostChart({ report, reviewCost }: { report: Report; revi
       </p>
       <svg className="chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img"
         aria-label={t("Cost by threshold", "Biaya menurut ambang")}>
+        <defs>
+          <linearGradient id="costFill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="#4a3df5" stopOpacity=".2" /><stop offset="1" stopColor="#4a3df5" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <polygon points={`${line} ${toAxis(points.at(-1)!.t) * W},${H} ${toAxis(points[0].t) * W},${H}`} />
         <polyline points={line} />
         <line className="cut" x1={toAxis(threshold) * W} x2={toAxis(threshold) * W} y1={0} y2={H} />
         <line className="chosen" x1={toAxis(report.threshold) * W} x2={toAxis(report.threshold) * W} y1={0} y2={H} />

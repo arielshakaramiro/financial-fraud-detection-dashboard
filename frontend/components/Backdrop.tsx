@@ -1,25 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
-import Radar from "@/components/reactbits/Radar";
+import Grainient from "@/components/reactbits/Grainient";
 
-/** Radar sweep behind every page. It holds still when reduced motion is requested. */
+/** Soft colour wash behind the top of each page, fading into the page colour. */
 export default function Backdrop() {
-  const [view, setView] = useState<{ narrow: boolean; still: boolean } | null>(null);
-  useEffect(() => {
-    const narrow = window.matchMedia("(max-width: 700px)");
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const read = () => setView({ narrow: narrow.matches, still: still.matches });
-    read();
-    narrow.addEventListener("change", read);
-    still.addEventListener("change", read);
-    return () => { narrow.removeEventListener("change", read); still.removeEventListener("change", read); };
-  }, []);
-  if (!view) return null;
+  const [still, setStill] = useState<boolean | null>(null);
+  useEffect(() => { setStill(window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   return (
     <div className="backdrop" aria-hidden="true">
-      <Radar color="#4f8cff" centerX={view.narrow ? 0.8 : 0.78} centerY={view.narrow ? 0.14 : 0.3}
-        scale={view.narrow ? 1.5 : 1.35} speed={0.7} targets={view.narrow ? 4 : 7} glow={1.1}
-        paused={view.still} dpr={view.narrow ? 1 : 1.5} mouseInteraction={false} />
+      {still !== null && (
+        <Grainient colors={["#dfe4ff", "#a9b8ff", "#ffd3e2", "#bff0e4", "#f6f7fb"]} speed={still ? 0 : 0.6}
+          grainAmount={0.03} grainAnimated={false} intro={!still} interactive={false} clickSwirl={false} lightMode dpr={1} />
+      )}
     </div>
   );
 }
