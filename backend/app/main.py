@@ -1,16 +1,17 @@
-import time
-from collections import defaultdict, deque
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from .analyst import case_note
+from .limits import limit
 from .model import artifact, explain, score
+from .ops import router
 
 MAX_BATCH = 500
 
 app = FastAPI(title="Fraud Desk API", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.include_router(router)
 
 
 class Transaction(BaseModel):
@@ -35,20 +36,6 @@ class Batch(BaseModel):
 class NoteRequest(Transaction):
     threshold: float = Field(ge=0, le=1)
     lang: Literal["en", "id"] = "en"
-
-
-# Per-instance limit for the only route that can spend money on an LLM call.
-_hits: dict[str, deque] = defaultdict(deque)
-
-
-def limit(request: Request, per_minute: int = 12) -> None:
-    client = request.headers.get("x-real-ip") or (request.client.host if request.client else "?")
-    now, window = time.monotonic(), _hits[client]
-    while window and now - window[0] > 60:
-        window.popleft()
-    if len(window) >= per_minute:
-        raise HTTPException(429, "Too many requests. Try again in a minute.")
-    window.append(now)
 
 
 @app.get("/api/health")
